@@ -1,0 +1,24 @@
+/backups/
+/dist/
+/install-state.json
+/research/
+/worktest/
+*.tmp
+*.log
+*.dll
+*.pdb
+*.exe
+*.sav
+# Local legacy builds, publishing records and development fixtures
+/AGENTS.md
+/docs/
+/native/
+/workshop/
+/tools/
+/Publish-Workshop.ps1
+/Uninstall.ps1
+/tests/*
+!/tests/test-core.lua
+!/tests/test-portable.lua
+!/tests/test-aw.lua
+!/tests/Test-PortableBuild.ps1

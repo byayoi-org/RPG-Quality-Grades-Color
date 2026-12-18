@@ -1,0 +1,6 @@
+schema = 1
+id = "quality-colors-help-zh-hans"
+version = 10100
+language = "zh-Hans"
+name = "RPG Quality Grades (Color) 中文帮助"
+translations = "dfcn/translations.tsv"

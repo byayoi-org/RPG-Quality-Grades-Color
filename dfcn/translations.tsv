@@ -1,0 +1,35 @@
+# RPG Quality Grades (Color) - DFCN help translations; author: 夜葵
+# DFCN public extension keys; executable commands remain unchanged.
+DFHack help: White-first item quality colors, with a bright rainbow cycle for artifacts.	按品质为物品名称配色，神器带炫彩闪烁。	l
+DFHack help: Tags: adventure | embark | fort | interface | items	标签：冒险、开局、要塞、界面、物品	l
+DFHack help: Color item names by quality, with animated rainbow artifact names. Works with existing worlds. Coloring is enabled automatically.	按品质为物品名称配色，神器名称带炫彩闪烁。支持已有世界，载入后自动启用。	l
+DFHack help: Color item names by quality, with animated rainbow artifact names.	按品质为物品名称配色，神器名称带炫彩闪烁。	l
+DFHack help: Works with existing worlds. Coloring is enabled automatically.	支持已有世界，载入后自动启用。	l
+DFHack help: Usage -----	使用方法	l
+DFHack help: Usage	使用方法	l
+DFHack help: Show this command list. Also accepts -h or --help.	显示这份命令说明，也支持 -h 或 --help。	l
+DFHack help: Turn item name coloring on or off.	开启或关闭物品名称染色。	l
+DFHack help: Show whether coloring and artifact animation are enabled.	查看名称染色和神器动画的启用状态。	l
+DFHack help: Open a preview of all seven quality colors.	打开全部七档品质颜色的预览。	l
+DFHack help: List the current static colors and their RGB hex values.	列出当前固定颜色和 RGB 十六进制值。	l
+DFHack help: Set a grade's static color. Duplicate colors are rejected. Grade 6 affects artifacts only when their animation is off.	设置某档品质的固定颜色，七档颜色不能重复。第 6 档仅在神器动画关闭时生效。	l
+DFHack help: Set a grade's static color. Duplicate colors are rejected.	设置某档品质的固定颜色，七档颜色不能重复。	l
+DFHack help: Grade 6 affects artifacts only when their animation is off.	第 6 档仅在神器动画关闭时生效。	l
+DFHack help: Turn the artifact rainbow animation on or off.	开启或关闭神器的炫彩动画。	l
+DFHack help: Set the full animation cycle in milliseconds. Default: 2400.	设置完整变色周期，单位为毫秒，默认值为 2400。	l
+DFHack help: Refresh the item name index if a name has not updated.	物品名称未及时更新时，刷新名称索引。	l
+DFHack help: Check the color and name-matching rules.	检查颜色和物品名称的匹配规则。	l
+DFHack help: Quality grades --------------	品质等级	l
+DFHack help: Quality grades	品质等级	l
+DFHack help: 0 Ordinary: white. 1 Well-crafted: green. 2 Finely-crafted: blue. 3 Superior: purple. 4 Exceptional: gold. 5 Masterful: red. 6 Artifact: rainbow animation; cyan when animation is off. These are the defaults. Original books are artifacts too.	0 普通：白色；1 精制：绿色；2 优质：蓝色；3 精良：紫色；4 卓越：金色；5 大师：红色；6 神器：炫彩闪烁，关闭动画后为青色。以上为默认配色，原创书籍同样属于神器。	l
+DFHack help: 0 Ordinary: white. 1 Well-crafted: green.	0 普通：白色；1 精制：绿色。	l
+DFHack help: 2 Finely-crafted: blue. 3 Superior: purple.	2 优质：蓝色；3 精良：紫色。	l
+DFHack help: 4 Exceptional: gold. 5 Masterful: red.	4 卓越：金色；5 大师：红色。	l
+DFHack help: 6 Artifact: rainbow animation; cyan when animation is off.	6 神器：炫彩闪烁，关闭动画后为青色。	l
+DFHack help: These are the defaults. Original books are artifacts too.	以上为默认配色，原创书籍同样属于神器。	l
+DFHack help: Examples --------	示例	l
+DFHack help: Examples	示例	l
+DFHack help: In the DFHack launcher, type quality-colors to read this in the Help tab. You can also run: help quality-colors	在 DFHack 窗口输入 quality-colors，即可在帮助页查看命令。也可以运行：help quality-colors	l
+DFHack help: In the DFHack launcher, type quality-colors to read this in the Help tab.	在 DFHack 窗口输入 quality-colors，即可在帮助页查看命令。	l
+DFHack help: You can also run: help quality-colors	也可以运行：help quality-colors	l
+DFHack help: Inspect the selected item or the selected unit inventory.	查看选中物品或选中单位随身物品的品质。	l
