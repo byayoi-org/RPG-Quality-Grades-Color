@@ -90,7 +90,7 @@ test('declaration checks only the required public drawing functions',function()
     assert(not rule.df and not rule.dfhack and not rule.profile and not rule.plugins)
     local function unused() error('a capability probe called a drawing function') end
     local api={screen={readTile=unused,paintTile=unused,getWindowSize=unused},pen={make=unused}}
-    assert(host.available(api) and #rule.lua==4)
+    assert(host.available(api) and #rule.lua==2)
     local seen={}
     for _,name in ipairs(rule.lua) do
         local group,field=name:match('^dfhack%.(%w+)%.(%w+)$')

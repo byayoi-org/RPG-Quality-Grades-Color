@@ -70,7 +70,7 @@ local function library(name)
     return require('quality-colors.'..name)
 end
 local core,host=library('core'),library('host')
-local VERSION='1.1.0'
+local VERSION='1.1.2'
 local overlay = require('plugins.overlay')
 local gui = require('gui')
 local widgets = require('gui.widgets')
@@ -358,6 +358,23 @@ local function index_priority_items(deadline)
     -- party inventories. Reserve the remaining update time for the world scan.
     drain(true)
     if dfhack.gui.getSelectedUnit then inventory(dfhack.gui.getSelectedUnit(true)) end
+    -- A depot may contain hundreds of objects. Seed the current page while
+    -- the world index is still warming up. The scroll offset is only a
+    -- starting hint, never evidence for the identity or quality of a row.
+    if time_left() and dfhack.gui.getSelectedBuilding and df.building_actual then
+        local b=dfhack.gui.getSelectedBuilding(true)
+        if b and df.building_actual:is_instance(b) then
+            local items=b.contained_items
+            local sheet=df.global.game.main_interface.view_sheets
+            local start=math.max(0,math.floor(sheet.scroll_position_item/3))
+            if start>=#items then start=0 end
+            for i=start,math.min(#items-1,start+31) do
+                if #queue>=150 or not time_left() then break end
+                enqueue(items[i].item)
+            end
+            drain(false)
+        end
+    end
     if time_left() and dfhack.world and dfhack.world.isAdventureMode and dfhack.world.isAdventureMode() then
         inventory(dfhack.world.getAdventurer())
         -- These are historical-figure IDs, as used by DFHack's advtools/party.
@@ -431,13 +448,17 @@ local function update_index()
     if not ok then state.error=tostring(err);state.failures=state.failures+1 end
 end
 
+local function current_renderer()
+    return df.global.enabler.renderer
+end
+
 local function render(index)
     local supported,missing=host.available(dfhack)
     if not supported then state.error='Missing '..missing;return end
     local now=dfhack.getTickCount()
     state.render_cache=state.render_cache or {}
     local ok,n=pcall(host.draw,dfhack,state.render_cache,index or state.previous_index or state.index,
-        core,config,now)
+        core,config,now,df.global.gps,current_renderer)
     if ok then
         state.last_spans,state.last_ms=n,dfhack.getTickCount()-now
         state.draw_error=nil

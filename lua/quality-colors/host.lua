@@ -2,8 +2,7 @@
 -- DFHack presentation and optional AnvilWeave integration. No game build IDs.
 local M = {}
 local ID, SLOT = 'quality_colors', 'ui.item_quality'
-local paths = {'dfhack.screen.readTile','dfhack.screen.paintTile','dfhack.screen.getWindowSize',
-    'dfhack.pen.make'}
+local paths = {'dfhack.screen.readTile','dfhack.screen.getWindowSize'}
 
 function M.available(api)
     for _,path in ipairs(paths) do
@@ -49,9 +48,106 @@ function M.color(pens,q,config,now)
     return pens[q]
 end
 
+-- DFCN can temporarily bind gps to a private DFHack output plane while
+-- readTile still reads the game. The renderer's current planes hold the
+-- original captions. Never keep a plane pointer across frames or use *_old.
+local function original_planes(gps,get_renderer)
+    local renderer=get_renderer()
+    if not renderer or not renderer.screen or renderer.screen==gps.screen then return end
+    -- renderer.dimx/dimy can describe the unzoomed grid. Confirm the
+    -- active tile size and viewport before using the current GPS stride.
+    local w,h=gps.screen_pixel_x,gps.screen_pixel_y
+    local dx,dy=gps.tile_pixel_x,gps.tile_pixel_y
+    if not dx or not dy or dx<=0 or dy<=0 or not w or not h or
+            renderer.cur_w~=w or renderer.cur_h~=h or
+            renderer.dispx_z~=dx or renderer.dispy_z~=dy or
+            math.floor(w/dx)~=gps.dimx or math.floor(h/dy)~=gps.dimy then return end
+    if gps.top_in_use and (not renderer.screen_top or not renderer.screentexpos_top) then return end
+    return {owner=renderer,screen=renderer.screen,screentexpos=renderer.screentexpos,
+            screen_top=renderer.screen_top,screentexpos_top=renderer.screentexpos_top,
+            top_in_use=gps.top_in_use}
+end
+
+local function plane(g,tile)
+    if g.top_in_use and (g.screen_top[tile*8]~=0 or g.screentexpos_top[tile]~=0) then
+        return g.screen_top
+    end
+    return g.screen
+end
+
+-- DFCN samples the first cell of a caption, including any paired outer
+-- decorations. Only extend a confirmed name. Never infer quality here.
+local wrappers={[40]=41,[123]=125,[60]=62,[174]=175,[17]=16}
+local function caption_bounds(text,span)
+    local first,last=span.first,span.last
+    while first>1 and last<#text and wrappers[text:byte(first-1)]==text:byte(last+1) do
+        first,last=first-1,last+1
+    end
+    return first,last
+end
+
+local function same_binding(g)
+    local r=g.owner
+    return r.screen==g.screen and r.screen_top==g.screen_top and
+           r.screentexpos==g.screentexpos and r.screentexpos_top==g.screentexpos_top
+end
+
+local function same_cell(g,tile,ch,boundary)
+    local buffer=plane(g,tile)
+    local tex=g.screentexpos
+    if buffer==g.screen_top then tex=g.screentexpos_top end
+    if tex and tex[tile]~=0 then return false end
+    local actual=buffer[tile*8]
+    return actual==ch or boundary and (actual==0 or actual==32) and (ch==0 or ch==32)
+end
+
+-- A private character sheet, popup, or stale row may expose different
+-- text at the same coordinates. Require one complete, unobscured label
+-- on one surface before changing even its first byte of foreground RGB.
+local function color_span(gps,original,tiles,first,last,y,rgb)
+    local target
+    local stride=gps.dimy
+    for x=first,last do
+        local p=tiles[x]
+        if not p then return false end
+        local tile=(x-1)*stride+y
+        local buffer=plane(gps,tile)
+        local source=gps
+        if buffer[tile*8]~=p.ch then
+            if not original or buffer[tile*8]~=0 or
+                    (gps.screentexpos and gps.screentexpos[tile]~=0) or
+                    (gps.top_in_use and gps.screentexpos_top[tile]~=0) then return false end
+            source=original
+            if not target and not same_binding(source) then return false end
+            if not same_cell(source,tile,p.ch) then return false end
+        end
+        if target and target~=source then return false end
+        target=source
+    end
+    if target==original then
+        -- A shorter name on a popup may be a prefix of a different item
+        -- underneath it. Check both word boundaries on the real grid too.
+        if first>1 and not same_cell(target,(first-2)*stride+y,
+                tiles[first-1] and tiles[first-1].ch or 0,true) then return false end
+        if last<gps.dimx and not same_cell(target,last*stride+y,
+                tiles[last+1] and tiles[last+1].ch or 0,true) then return false end
+        if not same_binding(target) then return false end
+    end
+    for x=first,last do
+        if tiles[x].ch~=32 then
+            local tile=(x-1)*stride+y
+            local buffer,offset=plane(target,tile),tile*8
+            if buffer[offset+1]~=rgb[0] or buffer[offset+2]~=rgb[1] or buffer[offset+3]~=rgb[2] then
+                buffer[offset+1],buffer[offset+2],buffer[offset+3]=rgb[0],rgb[1],rgb[2]
+            end
+        end
+    end
+    return true
+end
+
 -- Read text tiles only. Keep graphics, gaps and unreadable TrueType cells
 -- separate from spaces so that they cannot turn a fragment into a name.
-local function line(api,cache,y,width,index,core,config,pens,now)
+local function line(api,cache,y,width,index,core,config,pens,now,gps,get_renderer)
     local chars,tiles,gaps = cache.chars,cache.tiles,cache.gaps
     local screen=api.screen
     for x=1,width do
@@ -71,41 +167,29 @@ local function line(api,cache,y,width,index,core,config,pens,now)
                spans=core.find_spans(text,index,{require_index=true})}
         cache.rows[y]=entry
     end
+    if #entry.spans==0 then return 0 end
+    local original
+    if get_renderer then
+        local ok,g=pcall(original_planes,gps,get_renderer)
+        if ok then original=g end
+    end
     local count=0
     for _,span in ipairs(entry.spans) do
-        local valid=not gaps[span.first-1] and not gaps[span.last+1]
-        for x=span.first,span.last do
-            if gaps[x] then valid=false;break end
-        end
-        if valid then
+        local first,last=caption_bounds(text,span)
+        if not gaps[first-1] and not gaps[last+1] then
             local fg=M.color(pens,span.quality,config,now)
-            local painted=false
-            for x=span.first,span.last do
-                local old=tiles[x]
-                if old and old.ch~=32 then
-                    if old.fg==fg%8 and (not not old.bold)==(fg>=8) then
-                        painted=true
-                    else
-                        -- A pen with tile set paints a graphic and erases
-                        -- the glyph. Explicitly paint only the text layer.
-                        local pen=api.pen.make(old,fg)
-                        if pen then
-                            pen.tile=0
-                            pen.keep_lower=true
-                            if screen.paintTile(pen,x-1,y) then painted=true end
-                        end
-                    end
-                end
+            if color_span(gps,original,tiles,first,last,y,gps.uccolor[fg]) then
+                count=count+1
             end
-            if painted then count=count+1 end
         end
     end
     return count
 end
 
-function M.draw(api,cache,index,core,config,now)
+function M.draw(api,cache,index,core,config,now,gps,get_renderer)
     local width,height=api.screen.getWindowSize()
-    if width<=0 or height<=0 or index.count==0 then return 0 end
+    if width<=0 or height<=0 or index.count==0 or not gps or
+            gps.dimx~=width or gps.dimy~=height or not gps.screen or not gps.uccolor then return 0 end
     if cache.width~=width or cache.height~=height or cache.index~=index then
         cache.width,cache.height,cache.index=width,height,index
         cache.cursor=0
@@ -122,7 +206,7 @@ function M.draw(api,cache,index,core,config,now)
     for y=0,height-1 do
         local row=cache.rows[y]
         if (y-cache.cursor)%height<budget or (row and #row.spans>0) then
-            count=count+line(api,cache,y,width,index,core,config,cache.pens,now)
+            count=count+line(api,cache,y,width,index,core,config,cache.pens,now,gps,get_renderer)
         end
     end
     cache.cursor=(cache.cursor+budget)%height
