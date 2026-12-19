@@ -186,9 +186,25 @@ local function line(api,cache,y,width,index,core,config,pens,now,gps,get_rendere
     return count
 end
 
+-- DFCN knows the identity of each Stocks row and owns its translated text.
+-- Its palette expires every frame. Older builds ignore the empty string.
+local function submit_stocks_palette(api,cache,config,now,gps)
+    if not api.gui or not api.gui.getCurFocus or not api.screen.paintString then return end
+    local focus=api.gui.getCurFocus()
+    if type(focus)=='table' then focus=focus[1] end
+    if focus~='dwarfmode/Stocks' then return end
+    local request=cache.stocks_rgb or {'stockrgb'}
+    cache.stocks_rgb=request
+    for q=0,6 do
+        local rgb=gps.uccolor[M.color(cache.pens,q,config,now)]
+        request[q+2]=(rgb[0]<<16) | (rgb[1]<<8) | rgb[2]
+    end
+    api.screen.paintString(COLOR_WHITE,0,0,'',false,request)
+end
+
 function M.draw(api,cache,index,core,config,now,gps,get_renderer)
     local width,height=api.screen.getWindowSize()
-    if width<=0 or height<=0 or index.count==0 or not gps or
+    if width<=0 or height<=0 or not gps or
             gps.dimx~=width or gps.dimy~=height or not gps.screen or not gps.uccolor then return 0 end
     if cache.width~=width or cache.height~=height or cache.index~=index then
         cache.width,cache.height,cache.index=width,height,index
@@ -199,6 +215,11 @@ function M.draw(api,cache,index,core,config,now,gps,get_renderer)
         cache.pens=M.palette(config.palette,core.default_palette())
         cache.config=config
     end
+    if api.internal and api.internal.dfcn_unicode_widgets then
+        -- Keep ordinary text rendering available if the optional API differs.
+        pcall(submit_stocks_palette,api,cache,config,now,gps)
+    end
+    if index.count==0 then return 0 end
     local count=0
     -- Revalidate active rows every frame before painting. Discover new
     -- names in a rotating slice so a large idle screen is cheap to render.

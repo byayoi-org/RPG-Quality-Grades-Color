@@ -70,7 +70,7 @@ local function library(name)
     return require('quality-colors.'..name)
 end
 local core,host=library('core'),library('host')
-local VERSION='1.1.2'
+local VERSION='1.1.3'
 local overlay = require('plugins.overlay')
 local gui = require('gui')
 local widgets = require('gui.widgets')

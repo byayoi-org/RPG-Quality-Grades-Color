@@ -211,6 +211,60 @@ do
     print('PASS DFCN split output, wrapped captions, overlays, zoom and stale rows')
 end
 
+do
+    local palette,cache,index={}, {},core.new_index()
+    for pen=0,15 do palette[pen]={[0]=pen,[1]=pen+16,[2]=pen+32} end
+    local gps={dimx=1,dimy=1,screen={},uccolor=palette}
+    local focus={'dwarfmode/Stocks'}
+    local calls,reads=0,0
+    local api={internal={},gui={getCurFocus=function() return focus end},screen={
+        getWindowSize=function() return 1,1 end,
+        readTile=function() reads=reads+1 end,
+    }}
+    local function submit(_,x,y,text,map,request)
+        assert(x==0 and y==0 and text=='' and map==false)
+        assert(#request==8 and request[1]=='stockrgb')
+        calls=calls+1
+        -- A legacy implementation ignores the request and returns nothing.
+    end
+    local function packed(p) return (p<<16) | ((p+16)<<8) | (p+32) end
+    local cfg={palette=core.default_palette(),blink=false,period_ms=2400}
+    local function render(t) return host.draw(api,cache,index,core,cfg,t or 0,gps) end
+    api.screen.paintString=submit
+    render()
+    assert(not cache.stocks_rgb and calls==0)
+    api.internal.dfcn_unicode_widgets=true
+    for _,path in ipairs{'dwarfmode/Default','dwarfmode/Stocks/Popup','choose_start_site'} do
+        focus={path}; render()
+    end
+    assert(calls==0)
+    focus={'dwarfmode/Stocks'}
+    render()
+    local request=cache.stocks_rgb
+    assert(calls==1 and reads==0,'Stocks must work with an empty item index')
+    for q=0,6 do assert(request[q+2]==packed(expected[q])) end
+    cfg.blink=true
+    focus='dwarfmode/Stocks'
+    for i,p in ipairs{12,14,10,11,9,13} do
+        render((i-1)*400)
+        assert(cache.stocks_rgb==request and request[8]==packed(p))
+    end
+    assert(calls==7)
+    cfg={palette=core.default_palette(),blink=false}
+    cfg.palette[1]={255,85,85}
+    render()
+    assert(request[3]==packed(12) and request[8]==packed(11) and calls==8)
+    core.add_name(index,'iron pick',2)
+    api.screen.paintString=function() error('unsupported extra argument') end
+    render()
+    api.screen.paintString=nil
+    render()
+    api.gui=nil
+    render()
+    assert(reads==3 and calls==8,'optional integration must not block normal drawing')
+    print('PASS DFCN Stocks focus, palette, animation, empty index and legacy fallback')
+end
+
 -- Load the command as a DFHack module with a tiny in-memory host. The stub
 -- deliberately supplies no game version, AW, private memory or DLL loading.
 local function class()

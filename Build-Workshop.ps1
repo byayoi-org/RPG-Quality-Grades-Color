@@ -4,8 +4,8 @@ param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$version = '1.1.2'
-$number = 10102
+$version = '1.1.3'
+$number = 10103
 $steamId = '3823329819'
 $dist = Join-Path $PSScriptRoot 'dist/portable'
 $output = Join-Path $dist 'quality_colors'

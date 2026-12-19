@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $builder = Join-Path $root 'Build-Workshop.ps1'
 $dist = Join-Path $root 'dist/portable'
-$archive = Join-Path $dist 'quality_colors-1.1.2.zip'
+$archive = Join-Path $dist 'quality_colors-1.1.3.zip'
 $expected = @{
     'quality_colors/info.txt' = $null
     'quality_colors/scripts_modinstalled/quality-colors.lua' = 'scripts/quality-colors.lua'
@@ -42,10 +42,10 @@ try {
 } finally { $zip.Dispose() }
 
 $info = Get-Content -LiteralPath (Join-Path $dist 'quality_colors/info.txt') -Encoding utf8
-foreach ($line in @('[ID:quality_colors]', '[NUMERIC_VERSION:10102]', '[DISPLAYED_VERSION:1.1.2]',
+foreach ($line in @('[ID:quality_colors]', '[NUMERIC_VERSION:10103]', '[DISPLAYED_VERSION:1.1.3]',
         '[AUTHOR:夜葵]', '[NAME:RPG Quality Grades (Color)]', '[STEAM_FILE_ID:3823329819]')) {
     if ($line -cnotin $info) { throw "Missing metadata: $line" }
 }
 $extension = Get-Content -LiteralPath (Join-Path $dist 'quality_colors/dfcn-extension.toml')
-if ('version = 10102' -notin $extension) { throw 'DFCN extension version mismatch.' }
+if ('version = 10103' -notin $extension) { throw 'DFCN extension version mismatch.' }
 Write-Output "PASS portable tree, source hashes, metadata and repeat build. SHA-256 $($second.Hash)"
